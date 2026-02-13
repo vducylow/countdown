@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>15 Minute Countdown Timer</title>
+    <style>
+        :root {
+            --primary-color: #00ff88;
+            /* Bright Green */
+            --danger-color: #ff3333;
+            /* Red */
+            --bg-color: #222;
+            --clock-bg: #333;
+            --clock-border: #444;
+            --text-color: #fff;
+            --hand-color: #fff;
+            --second-hand-color: #ff3333;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            flex-direction: column;
+        }
+
+        .container {
+            text-align: center;
+        }
+
+        h1 {
+            font-weight: 300;
+            margin: 0;
+            color: #eee;
+            text-transform: uppercase;
+            font-size: 8vw;
+            z-index: 20;
+            pointer-events: none;
+            letter-spacing: 10px;
+            text-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+            font-family: 'VNBLACK', sans-serif;
+            margin-bottom: 2rem;
+            /* Added margin-bottom */
+            transition: all 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        /* Clock Styles */
+        .clock {
+            width: 300px;
+            height: 300px;
+            border-radius: 50%;
+            background-color: var(--clock-bg);
+            border: 10px solid var(--clock-border);
+            position: relative;
+            margin: 0 auto 2rem;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+            display: flex;
+            /* Centering content */
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Clock Markers (Ticks) */
+        .clock::before {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: conic-gradient(from 0deg,
+                    transparent 0deg 4deg,
+                    rgba(255, 255, 255, 0.2) 4deg 5deg);
+            background-size: 100% 100%;
+            /* Repeating pattern manually for simple 12 ticks or 60 ticks would be complex with just gradient, 
+               let's use a simpler marker approach or just simple 4 cardinal points for now */
+            background: repeating-conic-gradient(from 0deg,
+                    rgba(255, 255, 255, 0.1) 0deg 1deg,
+                    transparent 1deg 30deg);
+        }
+
+        /* Better markers using multiple gradients */
+        .clock-face-markers {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background:
+                linear-gradient(90deg, transparent 49%, rgba(255, 255, 255, 0.5) 49%, rgba(255, 255, 255, 0.5) 51%, transparent 51%),
+                linear-gradient(0deg, transparent 49%, rgba(255, 255, 255, 0.5) 49%, rgba(255, 255, 255, 0.5) 51%, transparent 51%);
+        }
+
+        /* Digital Display in Center */
+        .digital-display {
+            position: absolute;
+            z-index: 10;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 5px 15px;
+            border-radius: 5px;
+            text-align: center;
+        }
+
+        .digital-time {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: var(--primary-color);
+            font-family: 'VNBLACK', sans-serif;
+            text-shadow: 0 0 5px rgba(0, 255, 136, 0.5);
+        }
+
+        /* Hands */
+        .hand {
+            position: absolute;
+            bottom: 50%;
+            left: 50%;
+            transform-origin: bottom center;
+            border-radius: 5px 5px 0 0;
+            z-index: 5;
+            transition: transform 0.1s cubic-bezier(0.4, 2.08, 0.55, 0.44);
+            /* Smooth tick with bounce */
+        }
+
+        .hand.no-transition {
+            transition: none;
+        }
+
+        .hand.minute {
+            width: 6px;
+            height: 90px;
+            /* Short enough to stay inside */
+            background-color: var(--hand-color);
+            margin-left: -3px;
+        }
+
+        .hand.second {
+            width: 2px;
+            height: 110px;
+            background-color: var(--second-hand-color);
+            margin-left: -1px;
+            z-index: 6;
+        }
+
+        /* Center Nut */
+        .center-nut {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            background-color: var(--second-hand-color);
+            border-radius: 50%;
+            z-index: 7;
+        }
+
+        /* Controls */
+        /* Controls */
+        .controls button {
+            background-color: rgba(68, 68, 68, 0.6);
+            backdrop-filter: blur(5px);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 15px 35px;
+            /* Increased padding */
+            margin: 0 10px;
+            /* Increased margin */
+            border-radius: 8px;
+            /* Increased radius */
+            cursor: pointer;
+            font-size: 1.3rem;
+            /* Increased font size */
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            transition: all 0.3s;
+            font-family: 'VNBLACK', sans-serif;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+            font-weight: bold;
+            /* Bold font */
+        }
+
+        .controls button:hover {
+            background-color: rgba(100, 100, 100, 0.8);
+            transform: translateY(-2px);
+            border-color: rgba(255, 255, 255, 0.3);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .controls button:active {
+            transform: translateY(0);
+        }
+
+        .controls button#start {
+            background-color: var(--primary-color);
+            color: #000;
+        }
+
+        .controls button#start:hover {
+            background-color: #00cc6a;
+        }
+
+        .controls button#reset {
+            background-color: var(--danger-color);
+        }
+
+        /* Finished State */
+        .clock.finished {
+            border-color: var(--danger-color);
+            box-shadow: 0 0 30px var(--danger-color);
+        }
+
+        .clock.finished .digital-time {
+            color: var(--danger-color);
+            animation: blink 0.5s infinite alternate;
+        }
+
+        @keyframes blink {
+            from {
+                opacity: 1;
+            }
+
+            to {
+                opacity: 0.3;
+            }
+        }
+
+        /* Settings */
+        .settings {
+            margin-bottom: 20px;
+        }
+
+        .settings label {
+            margin-right: 15px;
+            font-size: 1.5rem;
+            /* Increased font size */
+            font-family: 'VNBLACK', sans-serif;
+            text-shadow: 0 0 5px rgba(0, 0, 0, 0.8);
+        }
+
+        .settings input {
+            background-color: rgba(51, 51, 51, 0.8);
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #fff;
+            padding: 10px 15px;
+            /* Increased padding */
+            border-radius: 8px;
+            font-size: 1.3rem;
+            /* Increased font size */
+            width: 100px;
+            /* Increased width */
+            text-align: center;
+            font-family: 'VNBLACK', sans-serif;
+            font-weight: bold;
+            /* Bold font */
+            transition: all 0.3s;
+        }
+
+        .settings input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            background-color: rgba(0, 0, 0, 0.9);
+            box-shadow: 0 0 10px rgba(0, 255, 136, 0.3);
+        }
+
+        /* New Redesign Styles */
+        body {
+            background-color: #000;
+            /* Black background */
+            color: #fff;
+            overflow: hidden;
+            /* Prevent scrollbars during zoom */
+            transition: background-color 0.5s;
+            user-select: none;
+            /* Disable text selection */
+            -webkit-user-select: none;
+            /* Safari */
+            -moz-user-select: none;
+            /* Firefox */
+            -ms-user-select: none;
+            /* IE10+/Edge */
+        }
+
+        #bg-video {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            min-width: 110%;
+            min-height: 110%;
+            width: auto;
+            height: auto;
+            z-index: -1;
+            /* Place behind everything */
+            object-fit: cover;
+            /* Ensure it covers the screen */
+            filter: brightness(0.6);
+            /* Optional: Dim video slightly for better text contrast, adjust as needed */
+        }
+
+        .container {
+            width: 100%;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        /* Large Digital Display */
+        .digital-time {
+            font-size: 15vw;
+            /* Huge responsive font */
+            font-weight: bold;
+            color: #fff;
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.5);
+            font-family: 'VNBLACK', sans-serif;
+            /* Monospace for steady numbers */
+            line-height: 1;
+            cursor: pointer;
+            /* Indicate interaction */
+            transition: transform 0.5s, color 0.3s;
+            opacity: 0.8;
+            /* Reduced brightness */
+        }
+
+        .digital-time:hover {
+            color: var(--primary-color);
+        }
+
+        /* Bottom Panel Styling */
+        .bottom-panel {
+            /* Remove absolute positioning so it sits naturally below the clock */
+            margin-top: 50px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+            z-index: 100;
+            transition: opacity 0.5s ease-in-out, transform 0.8s cubic-bezier(0.19, 1, 0.22, 1);
+        }
+
+        /* Hide controls when running */
+        body.mode-running .bottom-panel {
+            opacity: 0;
+            pointer-events: none;
+            /* Fly down effect */
+            transform: translateY(100px);
+        }
+
+        /* Adjust Title during running mode */
+        body.mode-running h1 {
+            /* Move back ABOVE the clock with a fly-up effect. Adjusted for smaller scale */
+            transform: translateY(-18vh);
+            transition: transform 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275),
+                color 0.5s ease,
+                background-color 0.5s ease,
+                box-shadow 0.5s ease;
+
+            /* Apply custom styles */
+            font-family: 'VNBLACK', sans-serif;
+            font-weight: bold;
+            color: rgba(255, 255, 255, 0.25);
+            /* Fill Gray 25% */
+            background-color: rgba(255, 255, 255, 0.05);
+            /* Background 2 (approx) */
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.8);
+            /* Inner Shadow */
+
+            /* Ensure it looks like a block if needed */
+            padding: 10px 20px;
+            border-radius: 10px;
+            /* Adjust size if needed */
+            font-size: 6vw;
+            letter-spacing: 25px;
+            /* Enhanced motion effect */
+        }
+
+        /* Show controls when explicitly toggled or paused */
+        body.mode-paused .bottom-panel,
+        body.ui-visible .bottom-panel {
+            opacity: 1;
+            pointer-events: auto;
+            transform: translateY(0);
+        }
+
+        body.mode-paused h1,
+        body.ui-visible h1 {
+            opacity: 1;
+            pointer-events: auto;
+            /* Reset transform for h1, do NOT translate X */
+            transform: translateY(0);
+            /* Smooth landing transition */
+            transition: all 1s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        /* Specific override for h1 when running but UI is visible: keep it moved up? 
+           User says "when displayed with custom buttons... in the middle right above clock".
+           If UI is visible in running mode, clock is still huge (scale 2.5).
+           So h1 must be moved up (-30vh) to avoid overlap.
+           BUT if mode-paused, clock is small (scale 1). h1 should be normal (0).
+        */
+        body.mode-running.ui-visible h1 {
+            transform: translateY(0);
+        }
+
+        /* Zoom effect */
+        body.mode-running .digital-time {
+            transform: scale(1.5);
+        }
+
+        /* Reset zoom when UI is visible */
+        body.mode-running.ui-visible .digital-time {
+            transform: scale(1);
+        }
+
+        /* Color States - Only on Hover */
+        body.mode-running .digital-time:hover {
+            color: var(--danger-color);
+            /* Red when running & hovered (Stop) */
+        }
+
+        body.mode-paused .digital-time:hover {
+            color: var(--primary-color);
+            /* Green when paused & hovered (Go) */
+        }
+
+        /* Finished State */
+        body.finished {
+            background-color: #200;
+            /* Dark red background */
+        }
+
+        body.finished .digital-time {
+            color: var(--danger-color);
+            animation: blink 0.5s 6 alternate;
+            /* Blink 3 times */
+        }
+
+        /* Controls & Settings Styling */
+        .controls,
+        .settings,
+        h1,
+        .shortcut-hint {
+            opacity: 1;
+            transition: opacity 0.5s ease-in-out;
+            z-index: 100;
+        }
+
+        .shortcut-hint {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            font-family: 'VNBLACK', sans-serif;
+            font-weight: bold;
+            color: rgba(255, 255, 255, 0.3);
+            /* Faint/Transparent */
+            font-size: 1rem;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+            pointer-events: none;
+            /* Don't interfere with clicks */
+        }
+
+        /* Hide shortcut hint when running - DISABLED (Always visible) */
+        /* body.mode-running .shortcut-hint {
+            opacity: 0;
+        } */
+
+        /* Show when paused, UI is visible, OR running (Always) */
+        body.mode-paused .shortcut-hint,
+        body.mode-running.ui-visible .shortcut-hint,
+        body.mode-running .shortcut-hint {
+            opacity: 1;
+        }
+    </style>
+</head>
+
+<body>
+    <video muted loop playsinline id="bg-video">
+        <source src="wallpaper.mp4" type="video/mp4">
+        Your browser does not support HTML5 video.
+    </video>
+
+    <div class="container">
+        <h1>FOCUS</h1>
+
+        <!-- Digital Display Center (Now the main focus) -->
+        <div class="digital-time" id="digital-timer" onclick="togglePause()">15:00</div>
+
+        <div class="bottom-panel">
+            <div class="settings">
+                <label for="custom-time">Time (min):</label>
+                <input type="number" id="custom-time" value="15" min="1" max="1440">
+                <button onclick="applyCustomTime()"
+                    style="background-color: rgba(68, 68, 68, 0.6); backdrop-filter: blur(5px); color: white; border: 1px solid rgba(255,255,255,0.1); padding: 10px 25px; border-radius: 8px; cursor: pointer; font-family: 'VNBLACK', sans-serif; transition: all 0.3s; text-transform: uppercase; font-size: 1.3rem; font-weight: bold;">Set</button>
+            </div>
+
+            <div class="controls">
+                <button id="start" onclick="startTimer()">Start</button>
+                <button id="pause" onclick="pauseTimer()">Pause</button>
+                <button id="reset" onclick="resetTimer()">Reset</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Shortcut Hint -->
+    <div class="shortcut-hint" style="line-height: 1.5;">
+        Press Enter to Start / Pause<br>
+        Tab to Toggle UI
+    </div>
+
+    <script>
+        let initialTime = 15 * 60;
+        let timeLeft = initialTime;
+        let timerId = null;
+        let isRunning = false;
+
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Enter') {
+                if (document.activeElement === customTimeInput) {
+                    applyCustomTime();
+                    customTimeInput.blur(); // Remove focus to allow subsequent toggling
+                } else {
+                    togglePause();
+                }
+            }
+        });
+
+        const digitalDisplay = document.getElementById('digital-timer');
+        const startBtn = document.getElementById('start');
+        const customTimeInput = document.getElementById('custom-time');
+        const bgVideo = document.getElementById('bg-video');
+        bgVideo.playbackRate = 0.5;
+
+        // Audio Context
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playBeep() {
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+
+            const oscillator = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+
+            oscillator.type = 'sine';
+            oscillator.frequency.setValueAtTime(440, audioCtx.currentTime);
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+
+            oscillator.start();
+
+            gainNode.gain.setValueAtTime(1, audioCtx.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.5);
+
+            setTimeout(() => {
+                oscillator.stop();
+            }, 500);
+        }
+
+        function updateClockHands() {
+            // Use total seconds to calculate continuous rotation
+            // This avoids wrap-around animation glitches (e.g. 0 -> 354 degrees spins the wrong way)
+            // and ensures the hands move Counter-Clockwise as time decreases.
+
+            // Minute Hand: 60 mins = 360 deg. 1 min = 6 deg. 1 sec = 0.1 deg.
+            // Degree = (timeLeft in seconds / 60) * 6 = timeLeft / 10
+            const minDeg = timeLeft / 10;
+
+            // Second Hand: 60 seconds = 360 deg. 1 sec = 6 deg.
+            // We use the absolute total seconds to keep the rotation number continuous
+            const secDeg = timeLeft * 6;
+
+            minHand.style.transform = `rotate(${minDeg}deg)`;
+            secHand.style.transform = `rotate(${secDeg}deg)`;
+        }
+
+        function updateDisplay() {
+            let hours = Math.floor(timeLeft / 3600);
+            let minutes = Math.floor((timeLeft % 3600) / 60);
+            let seconds = timeLeft % 60;
+
+            let displayString = '';
+
+            // Automatically convert: if hours > 0, show H:MM:SS, else MM:SS
+            if (hours > 0) {
+                displayString = `${hours}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            } else {
+                displayString = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            }
+
+            digitalDisplay.textContent = displayString;
+            document.title = `${displayString} - Countdown`;
+        }
+
+        function togglePause() {
+            if (isRunning) {
+                pauseTimer();
+            } else {
+                // Determine if we should start or not (only if time left > 0)
+                if (timeLeft > 0) startTimer();
+            }
+        }
+
+        function applyCustomTime() {
+            const val = parseInt(customTimeInput.value);
+            if (val > 0 && val <= 1440) { // Limit to 24 hours (1440 mins)
+                initialTime = val * 60;
+                resetTimer();
+            } else {
+                alert("Please enter a valid time (1-1440 min)");
+            }
+        }
+
+
+
+        function startTimer() {
+            if (isRunning) return;
+
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+
+            isRunning = true;
+            document.body.classList.add('mode-running');
+            document.body.classList.remove('mode-paused');
+            document.body.classList.remove('finished');
+            document.body.classList.remove('ui-visible'); // Ensure UI is hidden
+
+            // Auto Fullscreen
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(err => {
+                    console.log(`Error attempting to enable fullscreen: ${err.message}`);
+                });
+            }
+
+            // Play background video
+            bgVideo.play().catch(e => console.log("Video play failed:", e));
+
+            // startBtn.disabled = true; // Use UI hiding instead
+            // clock.classList.remove('finished'); // This clock element is removed in the new design
+
+            // Initial update to sync hands if needed
+            // updateClockHands(); // Clock hands are removed in the new design
+
+            timerId = setInterval(() => {
+                if (timeLeft > 0) {
+                    timeLeft--;
+                    updateDisplay();
+                } else {
+                    finishTimer();
+                }
+            }, 1000);
+        }
+
+        function pauseTimer() {
+            if (!isRunning) return;
+            clearInterval(timerId);
+            isRunning = false;
+            document.body.classList.remove('mode-running');
+            document.body.classList.add('mode-paused');
+
+            // Exit Fullscreen (optional, but requested implicitly by 'hide on start' implies reverse on stop?)
+            // User said "Start -> Zoom & Hide". Usually Pause implies showing controls. 
+            // We can leave fullscreen or exit. Exiting might be jarring if they just want to pause.
+            // But let's exit to be safe, or maybe just leave it?
+            // "Ẩn" (hide) was for start. Pause shows controls via CSS. 
+            // Let's keep fullscreen for immersion unless Reset.
+            // Actually, if they want to access other things, they might want to exit.
+            // Let's NOT exit fullscreen on Pause, only on Reset? 
+            // The request was "khi bắt đầu...". It didn't say "khi dừng...".
+            // But usually you want to see the browser UI again when done.
+            // Let's Exit on Reset/Finish, but maybe not Pause?
+            // If I pause, controls appear. That's fine in Fullscreen.
+            // Let's stick to entering Fullscreen on Start.
+
+            // Pause background video
+            bgVideo.pause();
+
+            // startBtn.disabled = false;
+        }
+
+        function resetTimer() {
+            pauseTimer();
+            if (document.fullscreenElement) {
+                document.exitFullscreen();
+            }
+            document.body.classList.remove('finished');
+            document.body.classList.remove('mode-running');
+            document.body.classList.remove('mode-paused');
+
+            timeLeft = initialTime;
+            updateDisplay();
+            // clock.classList.remove('finished'); // This clock element is removed in the new design
+        }
+
+        function finishTimer() {
+            pauseTimer();
+            document.body.classList.add('finished');
+            updateDisplay(); // Ensure 00:00 is shown
+
+            playBeep();
+            setTimeout(playBeep, 800);
+            setTimeout(playBeep, 1600);
+        }
+
+        // Initial display update
+        updateDisplay();
+
+        // Tab to toggle UI
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Tab') {
+                event.preventDefault(); // Prevent default tab navigation if desired
+
+                // Only toggle if we are in running mode (otherwise it's always visible)
+                if (document.body.classList.contains('mode-running')) {
+                    document.body.classList.toggle('ui-visible');
+                }
+            }
+        });
+    </script>
+
+</body>
+
+</html>
